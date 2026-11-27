@@ -5,7 +5,7 @@ import { updateStockItem } from "@/app/stock-actions";
 export default function StockItemEdit({ id, min, active }: { id: number; min: number; active: boolean }) {
   const [s, a, p] = useActionState(updateStockItem, null);
   return (
-    <details className="mt-2 text-xs">
+    <details className="text-xs [&[open]]:basis-full">
       <summary className="cursor-pointer text-slate-500">Edit</summary>
       <form action={a} className="mt-2 flex flex-wrap items-center gap-2">
         <input type="hidden" name="item_id" value={id} />

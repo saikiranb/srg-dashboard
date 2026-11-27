@@ -45,15 +45,15 @@ export default async function Stock() {
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className={`text-2xl font-bold ${isLow(i) ? "text-red-600" : ""}`}>{fmtQty(i.balance)}</div>
+                      <div className={`text-xl font-bold ${isLow(i) ? "text-red-600" : ""}`}>{fmtQty(i.balance)}</div>
                       <div className="text-xs text-slate-500">{i.unit}</div>
                     </div>
                   </div>
-                  <div className="mt-1 flex items-center gap-3 text-xs">
+                  <div className="mt-1 flex flex-wrap items-start gap-x-3 gap-y-1 text-xs">
                     {isLow(i) && <span className="rounded-full bg-red-100 px-2 py-0.5 font-semibold text-red-700">Low — reorder</span>}
                     <Link href={`/staff/stock/history?item=${i.id}`} className="text-slate-600 underline">History</Link>
+                    <StockItemEdit id={i.id} min={i.min_qty} active={i.active} />
                   </div>
-                  <StockItemEdit id={i.id} min={i.min_qty} active={i.active} />
                 </li>
               ))}
             </ul>
