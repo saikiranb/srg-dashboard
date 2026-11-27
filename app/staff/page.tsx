@@ -1,6 +1,7 @@
 import { getQueue, getEngagements } from "@/lib/service";
 import BusyBanner from "@/components/BusyBanner";
 import CommonWorkPanel from "@/components/CommonWorkPanel";
+import { getStockItems, isLow } from "@/lib/stock";
 import { getStaff, kindsFor, ROLE_LABEL } from "@/lib/staff";
 import { staffLogoutAction } from "@/app/service-actions";
 import SocietyHeader from "@/components/SocietyHeader";
@@ -36,6 +37,14 @@ export default async function Staff() {
         count={reqs.filter((r) => r.status === "Open" && kindsFor(me.role).includes(r.kind)).length} />
       {me.role === "fm" ? (
         <>
+          {await (async () => {
+            const low = (await getStockItems().catch(() => [])).filter(isLow);
+            return low.length ? (
+              <Link href="/staff/stock" className="mb-6 block rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+                ⚠ <b>{low.length} stock item{low.length > 1 ? "s" : ""} low:</b> {low.slice(0, 5).map((i) => i.name).join(", ")}{low.length > 5 ? "…" : ""} — open Stock register
+              </Link>
+            ) : null;
+          })()}
           <CommonWorkPanel engagements={busy} />
           <RaiseRequest allowed={["electrician", "plumber"]} />
           <QueueSection kind="electrician" reqs={reqs} mode="fm" />

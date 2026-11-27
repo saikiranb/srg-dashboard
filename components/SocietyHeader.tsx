@@ -4,7 +4,8 @@ import NavTabs from "@/components/NavTabs";
 import { getStaff } from "@/lib/staff";
 
 export default async function SocietyHeader({ right }: { right?: React.ReactNode }) {
-  const staff = !!(await getStaff());
+  const me = await getStaff();
+  const staff = !!me;
   return (
     <header className="mb-6 border-b border-slate-400 pb-3">
       <div className="flex items-center gap-3 sm:gap-4">
@@ -22,7 +23,7 @@ export default async function SocietyHeader({ right }: { right?: React.ReactNode
         </div>
         {right && <div className="shrink-0 self-start text-sm">{right}</div>}
       </div>
-      <NavTabs staff={staff} />
+      <NavTabs staff={staff} role={me?.role} />
     </header>
   );
 }

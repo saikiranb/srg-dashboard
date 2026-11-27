@@ -30,8 +30,8 @@ export async function ensureTable() {
   if (ready) return;
   const q = sql();
   // fast path: one cheap query when the schema already exists (the normal case)
-  const [chk] = await q`SELECT count(*)::int AS n FROM pg_indexes WHERE indexname IN ('service_active_v3','service_kind_status','login_attempts_key_at','staff_sessions_user','residents_mobile','push_user','common_work_active')`;
-  if (chk.n === 7) { ready = true; return; }
+  const [chk] = await q`SELECT count(*)::int AS n FROM pg_indexes WHERE indexname IN ('service_active_v3','service_kind_status','login_attempts_key_at','staff_sessions_user','residents_mobile','push_user','common_work_active','stock_moves_item')`;
+  if (chk.n === 8) { ready = true; return; }
   await q.transaction([
   q`CREATE TABLE IF NOT EXISTS tasks (
     id SERIAL PRIMARY KEY,
@@ -126,6 +126,31 @@ export async function ensureTable() {
     ended_at TIMESTAMPTZ
   )`,
   q`CREATE UNIQUE INDEX IF NOT EXISTS common_work_active ON common_work (kind) WHERE ended_at IS NULL`,
+  q`CREATE TABLE IF NOT EXISTS stock_items (
+    id SERIAL PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE CHECK (char_length(name) BETWEEN 1 AND 60),
+    unit TEXT NOT NULL CHECK (char_length(unit) BETWEEN 1 AND 12),
+    category TEXT NOT NULL DEFAULT 'housekeeping' CHECK (category IN ('housekeeping','electrical','plumbing','other')),
+    min_qty NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (min_qty >= 0),
+    active BOOLEAN NOT NULL DEFAULT true,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  )`,
+  q`CREATE TABLE IF NOT EXISTS stock_moves (
+    id BIGSERIAL PRIMARY KEY,
+    item_id INT NOT NULL REFERENCES stock_items(id),
+    kind TEXT NOT NULL CHECK (kind IN ('in','out','adjust')),
+    qty NUMERIC(12,2) NOT NULL CHECK (qty <> 0 AND (kind = 'adjust' OR qty > 0) AND abs(qty) <= 1000000),
+    taken_by TEXT CHECK (char_length(taken_by) <= 60),
+    purpose TEXT CHECK (char_length(purpose) <= 120),
+    vendor TEXT CHECK (char_length(vendor) <= 80),
+    bill_no TEXT CHECK (char_length(bill_no) <= 40),
+    amount NUMERIC(12,2) CHECK (amount >= 0),
+    recorded_by INT REFERENCES staff_users(id),
+    recorded_by_name TEXT NOT NULL CHECK (char_length(recorded_by_name) <= 80),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  )`,
+  q`CREATE INDEX IF NOT EXISTS stock_moves_item ON stock_moves (item_id, created_at)`,
+  q`CREATE INDEX IF NOT EXISTS stock_moves_time ON stock_moves (created_at)`,
   ]);
   ready = true;
 }
